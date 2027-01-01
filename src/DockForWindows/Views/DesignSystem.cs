@@ -21,10 +21,9 @@ public static class DesignSystem
     internal static Uri FontDirectoryUri { get; } = ResolveFontDirectoryUri();
     private static Uri ResolveFontDirectoryUri()
     {
-        string dir = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
-        if (System.IO.File.Exists(System.IO.Path.Combine(dir, "NotoSansSC-VF.ttf")))
-            return new Uri(dir.EndsWith(System.IO.Path.DirectorySeparatorChar) ? dir : dir + System.IO.Path.DirectorySeparatorChar, UriKind.Absolute);
-        return new Uri("pack://application:,,,/DockForWindows;component/Assets/Fonts/", UriKind.Absolute);
+        string dir = DockForWindows.Services.AppPaths.FindContentDirectory("Assets", "Fonts")
+            ?? System.IO.Path.Combine(DockForWindows.Services.AppPaths.ContentRoot, "Assets", "Fonts");
+        return new Uri(dir.EndsWith(System.IO.Path.DirectorySeparatorChar) ? dir : dir + System.IO.Path.DirectorySeparatorChar, UriKind.Absolute);
     }
     // Text & Display: variable rounded Nunito (200..900 native weights) for Latin/digits, file-backed Source Han Sans (Noto Sans SC) for CJK
     // so DirectWrite demand-pages glyph tables from disk instead of pinning 18 MB in private RAM.

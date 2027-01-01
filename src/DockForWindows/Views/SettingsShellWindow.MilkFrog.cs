@@ -30,21 +30,26 @@ internal partial class SettingsShellWindow
         return image;
     }
 
-    private BitmapSource FrogArtwork(string pose)
+    private BitmapSource? FrogArtwork(string pose)
     {
         if (_frogArtwork.TryGetValue(pose, out var cached)) return cached;
-        string local = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "MilkFrog", pose + ".png");
-        var uri = System.IO.File.Exists(local)
-            ? new Uri(local, UriKind.Absolute)
-            : new Uri($"pack://application:,,,/DockForWindows;component/Assets/MilkFrog/{pose}.png");
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.DecodePixelWidth = pose == "title" ? 624 : 288;
-        bitmap.UriSource = uri;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return _frogArtwork[pose] = bitmap;
+        string? local = DockForWindows.Services.AppPaths.FindContentFile("Assets", "MilkFrog", pose + ".png");
+        if (local is null) return null;
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = pose == "title" ? 624 : 288;
+            bitmap.UriSource = new Uri(local, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return _frogArtwork[pose] = bitmap;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     protected FrameworkElement FrogPanelHeading(string heading, string pose)
@@ -79,8 +84,9 @@ internal partial class SettingsShellWindow
     {
         void SetArtwork(Image image, string pose)
         {
-            image.Source = ShowMilkFrog ? FrogArtwork(pose) : null;
-            image.Visibility = ShowMilkFrog ? Visibility.Visible : Visibility.Collapsed;
+            var art = ShowMilkFrog ? FrogArtwork(pose) : null;
+            image.Source = art;
+            image.Visibility = art is not null ? Visibility.Visible : Visibility.Collapsed;
         }
         SetArtwork(_frogTitle, "title");
         SetArtwork(_frogPeek, "peek");

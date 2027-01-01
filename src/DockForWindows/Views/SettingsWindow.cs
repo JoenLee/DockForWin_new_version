@@ -28,17 +28,23 @@ internal sealed partial class SettingsWindow : SettingsShellWindow
     private readonly TextBlock _previewLabel=new(),_validation=new();
     private readonly Grid _scene=new(){Height=176};
     private BitmapImage? _wallpaper;
-    private BitmapImage EnsureWallpaper()
+    private BitmapImage? EnsureWallpaper()
     {
         if (_wallpaper is not null) return _wallpaper;
-        var bmp = new BitmapImage();
-        bmp.BeginInit();
-        bmp.UriSource = SettingsShellWindow.ResolvePreviewWallpaperUri();
-        bmp.DecodePixelWidth = 640;
-        bmp.CacheOption = BitmapCacheOption.OnLoad;
-        bmp.EndInit();
-        bmp.Freeze();
-        return _wallpaper = bmp;
+        var uri = SettingsShellWindow.ResolvePreviewWallpaperUri();
+        if (uri is null) return null;
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = uri;
+            bmp.DecodePixelWidth = 640;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.EndInit();
+            bmp.Freeze();
+            return _wallpaper = bmp;
+        }
+        catch { return null; }
     }
     private readonly CheckBox _live,_shadow,_notifyLivePreview;
     private readonly ComboBox _theme,_notifyMaterialMode;
@@ -324,6 +330,7 @@ internal sealed partial class SettingsWindow : SettingsShellWindow
         // The picture depends only on the scene's size: re-render it when that changes, not on every preview flush.
         if(_sampleDock.Backdrop is BitmapSource current&&current.PixelWidth==w&&current.PixelHeight==h){_sampleDock.BackdropScreenBounds=new Rect(point.X,point.Y,w,h);return;}
         var wall=EnsureWallpaper();
+        if(wall is null)return;
         if(_scene.Background is not ImageBrush){var bg=new ImageBrush(wall){Stretch=Stretch.UniformToFill};bg.Freeze();_scene.Background=bg;}
         var visual=new DrawingVisual();using(var dc=visual.RenderOpen())dc.DrawRectangle(new ImageBrush(wall){Stretch=Stretch.UniformToFill},null,new Rect(0,0,_scene.ActualWidth,_scene.ActualHeight));
         var bitmap=new RenderTargetBitmap(w,h,96*dpi.DpiScaleX,96*dpi.DpiScaleY,PixelFormats.Pbgra32);bitmap.Render(visual);bitmap.Freeze();_sampleDock.BackdropScreenBounds=new Rect(point.X,point.Y,w,h);_sampleDock.Backdrop=bitmap;
@@ -331,7 +338,7 @@ internal sealed partial class SettingsWindow : SettingsShellWindow
     private void RefreshSample()
     {
         if(!_scene.IsVisible||!_scene.IsLoaded){_sampleDirty=true;return;}_sampleDirty=false;
-        if(_scene.Background is not ImageBrush){var bg=new ImageBrush(EnsureWallpaper()){Stretch=Stretch.UniformToFill};bg.Freeze();_scene.Background=bg;}
+        if(_scene.Background is not ImageBrush&&EnsureWallpaper() is {} sampleWall){var bg=new ImageBrush(sampleWall){Stretch=Stretch.UniformToFill};bg.Freeze();_scene.Background=bg;}
         var p=new Palette(_draft);_sampleDock.Fill=p.Surface;_sampleDock.Stroke=p.Line;_sampleDock.StrokeWidth=Glass?0:p.BorderThickness;_sampleDock.Radius=p.CornerRadius;_sampleDock.CornerExponent=DockSurface.SmoothCornerExponent(p.CornerRadius);_sampleDock.GlassIntensity=p.GlassIntensity;
         _sampleDock.UseGlass=Glass;_sampleDock.UseFrosted=Frosted;_sampleDock.GlassOpacity=_draft.GlassOpacity;_sampleDock.GlassFrost=_draft.GlassFrost;_sampleDock.GlassDistortion=_draft.GlassDistortion;_sampleDock.GlassHighlight=_draft.GlassHighlight;_sampleDock.GlassHighlightWidth=_draft.GlassHighlightWidth;_sampleDock.GlassSideDarkness=_draft.GlassSideDarkness;_sampleDock.GlassTint=_draft.GlassTint;
         if(!p.ShadowEnabled)_sampleDock.Effect=null;

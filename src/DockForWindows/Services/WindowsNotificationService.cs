@@ -897,7 +897,7 @@ public sealed class WindowsNotificationService : IDisposable
     {
         try
         {
-            string baseDir = AppContext.BaseDirectory;
+            string baseDir = AppPaths.ContentRoot;
             string manifestPath = Path.Combine(baseDir, "Package", "AppxManifest.xml");
             if (!File.Exists(manifestPath))
                 return (false, LocalizedText.Get("未找到稀疏包清单 Package\\AppxManifest.xml。"));

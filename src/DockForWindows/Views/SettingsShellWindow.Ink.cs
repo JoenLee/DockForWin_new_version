@@ -40,20 +40,25 @@ internal partial class SettingsShellWindow
         _holidayInk.Unloaded += (_, _) => FinishPaperSweep();
     }
 
-    private static BitmapSource ReadPaperTexture(string name)
+    private static BitmapSource? ReadPaperTexture(string name)
     {
-        string local = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", name.Replace('/', System.IO.Path.DirectorySeparatorChar) + ".png");
-        var uri = System.IO.File.Exists(local)
-            ? new Uri(local, UriKind.Absolute)
-            : new Uri($"pack://application:,,,/DockForWindows;component/Assets/{name}.png");
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.DecodePixelWidth = 960;
-        image.UriSource = uri;
-        image.EndInit();
-        image.Freeze();
-        return image;
+        string? local = AppPaths.FindContentFile("Assets", name.Replace('/', System.IO.Path.DirectorySeparatorChar) + ".png");
+        if (local is null) return null;
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 960;
+            image.UriSource = new Uri(local, UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private void ApplyHolidayInk(ActiveHolidayEasterEgg? active)
@@ -69,16 +74,24 @@ internal partial class SettingsShellWindow
         bool dark = Design.Dark;
         if (dark)
         {
-            if (_darkVeins is null) { _darkVeins = new ImageBrush(ReadPaperTexture("HolidayInk/veins")); _darkVeins.Freeze(); }
+            if (_darkVeins is null && ReadPaperTexture("HolidayInk/veins") is { } dv) { _darkVeins = new ImageBrush(dv); _darkVeins.Freeze(); }
             _veinTexture.OpacityMask = _darkVeins;
         }
         else
         {
             _paperFiber.Source ??= ReadPaperTexture("HolidayPaper/fiber");
-            if (_lightWash is null) { _lightWash = new ImageBrush(ReadPaperTexture("HolidayPaper/wash")); _lightWash.Freeze(); }
+            if (_lightWash is null && ReadPaperTexture("HolidayPaper/wash") is { } lw) { _lightWash = new ImageBrush(lw); _lightWash.Freeze(); }
             _washTexture.OpacityMask = _lightWash;
-            if (_lightVeins is null) { _lightVeins = new ImageBrush(ReadPaperTexture("HolidayPaper/veins")); _lightVeins.Freeze(); }
+            if (_lightVeins is null && ReadPaperTexture("HolidayPaper/veins") is { } lv) { _lightVeins = new ImageBrush(lv); _lightVeins.Freeze(); }
             _veinTexture.OpacityMask = _lightVeins;
+        }
+        bool hasAnyTexture = dark ? _darkVeins is not null : (_paperFiber.Source is not null || _lightWash is not null || _lightVeins is not null);
+        if (!hasAnyTexture)
+        {
+            _holidayInk.Visibility = Visibility.Collapsed;
+            FinishPaperSweep();
+            _inkSeason = null;
+            return;
         }
         _paperFiber.Visibility = _washTexture.Visibility = dark ? Visibility.Collapsed : Visibility.Visible;
         var accent = active.AccentColor;

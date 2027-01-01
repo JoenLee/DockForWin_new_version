@@ -829,7 +829,7 @@ internal sealed class HolidayEasterEggService : IDisposable
     {
         try
         {
-            string? dir = AppContext.BaseDirectory;
+            string? dir = AppPaths.ContentRoot;
             for (int depth = 0; depth < 6 && !string.IsNullOrWhiteSpace(dir); depth++)
             {
                 string candidate = Path.Combine(dir, "easter-eggs");

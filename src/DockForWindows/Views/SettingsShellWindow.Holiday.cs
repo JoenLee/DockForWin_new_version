@@ -225,8 +225,8 @@ internal partial class SettingsShellWindow
             "digits" => 960,
             _ => 96
         };
-        string diskPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Holidays", id, part + ".png");
-        if (System.IO.File.Exists(diskPath))
+        string? diskPath = DockForWindows.Services.AppPaths.FindContentFile("Assets", "Holidays", id, part + ".png");
+        if (diskPath is not null)
         {
             using var fs = System.IO.File.OpenRead(diskPath);
             var img = new BitmapImage();

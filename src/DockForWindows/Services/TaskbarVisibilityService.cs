@@ -16,7 +16,7 @@ public sealed class TaskbarVisibilityService : IDisposable
     private bool IsOwnHelper(Process process){try{return string.Equals(process.MainModule?.FileName,_helper,StringComparison.OrdinalIgnoreCase);}catch{return false;}}
     public static string? FindHelper()
     {
-        var directory=new DirectoryInfo(AppContext.BaseDirectory);
+        var directory=new DirectoryInfo(AppPaths.ContentRoot);
         for(int i=0;directory is not null&&i<8;i++,directory=directory.Parent){string candidate=Path.Combine(directory.FullName,"tools","windhawk","windhawk.exe");if(File.Exists(candidate))return candidate;}
         return null;
     }

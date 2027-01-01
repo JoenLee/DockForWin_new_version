@@ -15,11 +15,10 @@ internal partial class SettingsShellWindow
 {
     protected readonly System.Collections.Generic.List<Action> _overviewRefresh=new();
     private static BitmapImage? _heroWallpaper;
-    internal static Uri ResolvePreviewWallpaperUri()
+    internal static Uri? ResolvePreviewWallpaperUri()
     {
-        string local=System.IO.Path.Combine(AppContext.BaseDirectory,"Assets","PreviewWallpaper.png");
-        if(System.IO.File.Exists(local))return new Uri(local,UriKind.Absolute);
-        return new Uri("pack://application:,,,/DockForWindows;component/Assets/PreviewWallpaper.png");
+        string? local=DockForWindows.Services.AppPaths.FindContentFile("Assets","PreviewWallpaper.png");
+        return local is not null?new Uri(local,UriKind.Absolute):null;
     }
     internal static void ReleaseStaticResources(){_heroWallpaper=null;ColorEmojiRenderer.ClearCache();}
     private void RegisterOverviewPages()
@@ -64,9 +63,10 @@ internal partial class SettingsShellWindow
     // and (in the full settings window) the user's own dock floating on it in its current material.
     private FrameworkElement DashboardHero()
     {
-        if(_heroWallpaper is null){var image=new BitmapImage();image.BeginInit();image.UriSource=ResolvePreviewWallpaperUri();image.DecodePixelWidth=760;image.CacheOption=BitmapCacheOption.OnLoad;image.EndInit();image.Freeze();_heroWallpaper=image;}
+        if(_heroWallpaper is null&&ResolvePreviewWallpaperUri() is {} wallUri){try{var image=new BitmapImage();image.BeginInit();image.UriSource=wallUri;image.DecodePixelWidth=760;image.CacheOption=BitmapCacheOption.OnLoad;image.EndInit();image.Freeze();_heroWallpaper=image;}catch{}}
         var scene=new Grid{Height=212,ClipToBounds=true};AutomationProperties.SetAutomationId(scene,"dashboard-hero");
-        scene.Background=new ImageBrush(_heroWallpaper){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};
+        if(_heroWallpaper is not null)scene.Background=new ImageBrush(_heroWallpaper){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};
+        else scene.SetResourceReference(Panel.BackgroundProperty,"SettingsQuiet");
         var veil=new LinearGradientBrush(new GradientStopCollection{new(Color.FromArgb(120,10,12,20),0),new(Color.FromArgb(0,10,12,20),.62)},0);veil.Freeze();scene.Children.Add(new Border{Background=veil,IsHitTestVisible=false});
         var text=new StackPanel{Margin=new Thickness(26,22,26,0),VerticalAlignment=VerticalAlignment.Top,HorizontalAlignment=HorizontalAlignment.Left,IsHitTestVisible=false,Effect=new DropShadowEffect{BlurRadius=10,ShadowDepth=0,Opacity=.28}};
         text.Children.Add(new TextBlock{Text=LocalizedText.Get("你的桌面"),FontFamily=DesignSystem.DisplayFont,FontSize=24,FontWeight=FontWeights.Bold,Foreground=Brushes.White});
@@ -261,8 +261,8 @@ internal partial class SettingsShellWindow
         {
             try
             {
-                string local=System.IO.Path.Combine(AppContext.BaseDirectory,"Assets",fileName);
-                if(System.IO.File.Exists(local))
+                string? local=DockForWindows.Services.AppPaths.FindContentFile("Assets",fileName);
+                if(local is not null)
                 {
                     var bmp=new BitmapImage();bmp.BeginInit();bmp.CacheOption=BitmapCacheOption.OnLoad;bmp.UriSource=new Uri(local,UriKind.Absolute);bmp.EndInit();bmp.Freeze();return bmp;
                 }
